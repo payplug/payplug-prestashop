@@ -247,6 +247,11 @@ namespace {
             return true;
         }
 
+        public static function getShops($active = true, $id_shop_group = null, $get_as_list_id = false)
+        {
+            return [];
+        }
+
         public static function setContext($c)
         {
         }

@@ -40,6 +40,19 @@ class ShopAdapter implements ShopInterface
         return new \Shop($idShop);
     }
 
+    /**
+     * @return int[] the shop group id of every active shop, keyed by shop id
+     */
+    public function getShopIds()
+    {
+        $shop_ids = [];
+        foreach (\Shop::getShops(true) as $shop) {
+            $shop_ids[(int) $shop['id_shop']] = (int) $shop['id_shop_group'];
+        }
+
+        return $shop_ids;
+    }
+
     public function isFeatureActive()
     {
         return \Shop::isFeatureActive();

@@ -637,6 +637,7 @@ class Translation
                     'never' => $this->l('paymentmethods.applepay.domain_association.never', 'translation'),
                     'resync' => $this->l('paymentmethods.applepay.domain_association.resync', 'translation'),
                     'root_file' => $this->l('paymentmethods.applepay.domain_association.root_file', 'translation'),
+                    'public_access' => $this->l('paymentmethods.applepay.domain_association.public_access', 'translation'),
                 ],
             ],
             'bancontact' => [
