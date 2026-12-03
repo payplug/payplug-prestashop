@@ -1,27 +1,18 @@
 /* Payplug payment option */
 .__moduleName__PaymentOption {
-  line-height: 2rem;
   label {
     margin: 0;
     text-align: left;
   }
   img {
-    margin: 0 12px 0 5px;
+    margin: -2px 6px;
     height: 20px;
+    width: auto;
+    max-width: 120px;
 
     &[src$="/bancontact.svg"] {
-      max-width: 120px;
       object-fit: contain;
       object-position: left center;
-    }
-
-    @media (@screen-tablet) {
-      display: none;
-    }
-  }
-  &.without_fees {
-    img {
-      width: auto;
     }
   }
   .custom-radio {

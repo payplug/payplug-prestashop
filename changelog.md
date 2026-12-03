@@ -1,5 +1,9 @@
 # Payplug module changelog
 
+## Version 5.4.0
+- Feature :
+  - [PRE-3769](https://github.com/payplug/payplug-prestashop/pull/164): Show the payment method logos at checkout on phones and tablets as on desktop (classic theme, Hummingbird and One Page Checkout), with a single Oney 3x/4x logo whatever the fees and the language, which replaces the per-language Oney logos of `views/img/oney/` (removed, so a child theme that still points at them loses the image)
+
 ## Version 5.3.0
 - Feature :
   - [PRE-3675](https://github.com/payplug/payplug-prestashop/pull/136): Show Satispay, Bancontact, iDEAL, MyBank, Wero, Bizum and Scalapay at checkout only for eligible cart amounts and billing countries, and let the merchant narrow their amount range and billing countries from the back office
@@ -14,6 +18,7 @@
   - [PRE-3815](https://github.com/payplug/payplug-prestashop/pull/155): Start the Apple Pay payment from the checkout with the Hummingbird theme and the native One Page Checkout, without asking for unused contact details
   - [PRE-3816](https://github.com/payplug/payplug-prestashop/pull/156): Show the Oney 3x/4x payment schedule with the native One Page Checkout, and refresh it after each address or carrier change
   - [PRE-3900](https://github.com/payplug/payplug-prestashop/pull/167): Show only the Oney offers of the fee mode chosen by the merchant (with fees or without fees) in the Oney pop-in of the product page and the cart, and disable that pop-in when the Payplug account only has offers for the other fee mode
+  - [PRE-3964](https://github.com/payplug/payplug-prestashop/pull/168): Show the express Apple Pay button only on the product and cart pages, so that a One Page Checkout theme no longer shows a second Apple Pay button at checkout
   - [PRE-3965](https://github.com/payplug/payplug-prestashop/pull/169): Keep the Bancontact logo at the size of the other payment logos at checkout
 
 ## Version 5.2.1
