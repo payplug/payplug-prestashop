@@ -3,6 +3,7 @@
 namespace PayPlug\tests\classes\HookClass;
 
 use PayPlug\classes\HookClass;
+use PayPlug\src\models\classes\Oney\OneyAccountData;
 
 /**
  * @group unit
@@ -11,7 +12,24 @@ use PayPlug\classes\HookClass;
  */
 class displayHeaderTest extends BaseHookClass
 {
+    const ONEY_ACCOUNT_DATA = [
+        'allowed_countries' => ['FR'],
+        'countries_metadata' => [
+            'FR' => [
+                'merchant_guid' => 'd5104abda4e74c45a78c08901107bb08',
+                'oney_business_codes' => [
+                    'x3_with_fees' => 'W3135',
+                    'x4_with_fees' => 'W4144',
+                    'x3_without_fees' => 'DLN04',
+                    'x4_without_fees' => 'DLN05',
+                ],
+            ],
+        ],
+    ];
+
+    private $context;
     private $js_defs = [];
+    private $tools;
     private $widget_action;
 
     public function setUp(): void
@@ -32,15 +50,15 @@ class displayHeaderTest extends BaseHookClass
             $this->js_defs = array_merge($this->js_defs, $defs);
         });
 
-        $tools = \Mockery::mock('ToolsAdapter');
-        $tools->shouldReceive('tool')->andReturn(false);
+        $this->tools = \Mockery::mock('ToolsAdapter');
+        $this->tools->shouldReceive('tool')->andReturn(false)->byDefault();
 
         $link = \Mockery::mock('Link');
         $link->shouldReceive('getModuleLink')->andReturn('https://shop.test/module/payplug/ajax');
-        $context = new \stdClass();
-        $context->link = $link;
+        $this->context = new \stdClass();
+        $this->context->link = $link;
         $context_adapter = \Mockery::mock('ContextAdapter');
-        $context_adapter->shouldReceive('get')->andReturn($context);
+        $context_adapter->shouldReceive('get')->andReturn($this->context);
 
         $logger = \Mockery::mock('Logger');
         $logger->shouldReceive('addLog')->andReturn(true);
@@ -49,7 +67,7 @@ class displayHeaderTest extends BaseHookClass
             'getContext' => $context_adapter,
             'getLogger' => $logger,
             'getMedia' => $media,
-            'getTools' => $tools,
+            'getTools' => $this->tools,
         ]);
         $this->dependencies->shouldReceive('loadAdapterPresta')->andReturn(null);
 
@@ -146,6 +164,47 @@ class displayHeaderTest extends BaseHookClass
         $this->assertSame('<script>', $this->hook->renderHeader([]));
     }
 
+    public function oneyFeeModeProvider()
+    {
+        yield 'with fees' => [1, ['W3135', 'W4144']];
+
+        yield 'with fees, stored as a string' => ['1', ['W3135', 'W4144']];
+
+        yield 'without fees' => [0, ['DLN04', 'DLN05']];
+
+        yield 'without fees, stored as a string' => ['0', ['DLN04', 'DLN05']];
+    }
+
+    /**
+     * @dataProvider oneyFeeModeProvider
+     *
+     * @param int|string $oney_fees
+     * @param string[] $expected
+     */
+    public function testTheOneyPopinGetsOnlyTheCodesOfTheMerchantFeeMode($oney_fees, $expected)
+    {
+        $this->enableOney($oney_fees, self::ONEY_ACCOUNT_DATA);
+
+        $this->hook->displayHeader([]);
+
+        $this->assertSame($expected, $this->js_defs['payplug_oney_business_transaction_codes']);
+        $this->assertSame('d5104abda4e74c45a78c08901107bb08', $this->js_defs['payplug_oney_merchant_guid']);
+    }
+
+    public function testTheOneyPopinGetsNoCodeWhenTheFeeModeHasNoneInTheAccount()
+    {
+        $account_data = self::ONEY_ACCOUNT_DATA;
+        $account_data['countries_metadata']['FR']['oney_business_codes'] = [
+            'x3_with_fees' => 'W3135',
+            'x4_with_fees' => 'W4144',
+        ];
+        $this->enableOney('0', $account_data);
+
+        $this->hook->displayHeader([]);
+
+        $this->assertSame([], $this->js_defs['payplug_oney_business_transaction_codes']);
+    }
+
     public function testNothingIsRenderedWhenTheModuleIsNotAllowed()
     {
         $this->config_class->shouldReceive('isAllowed')->andReturn(false);
@@ -153,5 +212,32 @@ class displayHeaderTest extends BaseHookClass
 
         $this->assertFalse($this->hook->displayHeader([]));
         $this->assertSame('', $this->hook->renderHeader([]));
+    }
+
+    /**
+     * @param int|string $oney_fees
+     */
+    private function enableOney($oney_fees, array $account_data)
+    {
+        $this->configuration_values['payment_methods'] = '{"oney":true,"applepay":false,"scalapay":false}';
+        $this->configuration_values['oney_fees'] = $oney_fees;
+        $this->configuration_values['company_iso'] = 'fr';
+
+        $this->tools->shouldReceive('tool')->with('strtoupper', \Mockery::any())->andReturnUsing(function ($tool, $value) {
+            return strtoupper($value);
+        });
+        $this->context->language = (object) ['iso_code' => 'fr'];
+
+        $oney_payment_method = \Mockery::mock('OneyPaymentMethod');
+        $oney_payment_method->shouldReceive('getOneyAccountData')
+            ->andReturn(OneyAccountData::fromAccountResponse($account_data));
+        $payment_method_class = \Mockery::mock('PaymentMethodClass');
+        $payment_method_class->shouldReceive('getPaymentMethod')->with('oney')->andReturn($oney_payment_method);
+        $routes = \Mockery::mock('Routes');
+        $routes->shouldReceive('getSourceUrl')->andReturn(['oney' => 'https://oney.test/loader.js']);
+        $this->plugin->shouldReceive([
+            'getPaymentMethodClass' => $payment_method_class,
+            'getRoutes' => $routes,
+        ]);
     }
 }
