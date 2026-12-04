@@ -1246,6 +1246,7 @@ class ConfigurationAction
         foreach ($payment_method_keys as $key => $config) {
             $payment_methods[$key] = isset($datas->{$config}) ? $datas->{$config} : false;
         }
+        $applepay_was_enabled = $this->isApplePayEnabled($configuration->getValue('payment_methods'));
         if (!$configuration->set('payment_methods', json_encode($payment_methods))) {
             return [
                 'success' => false,
@@ -1254,6 +1255,13 @@ class ConfigurationAction
                     'message' => 'An error has occurred while register ' . $config,
                 ],
             ];
+        }
+
+        $applepay_is_enabled = (bool) $payment_methods['applepay'];
+        if ($applepay_was_enabled && !$applepay_is_enabled) {
+            $this->removeApplePayDomainAssociationOnDisable();
+        } elseif (!$applepay_was_enabled && $applepay_is_enabled) {
+            $this->storeApplePayDomainAssociationOnEnable();
         }
 
         $this->dependencies
@@ -1566,19 +1574,7 @@ class ConfigurationAction
     {
         $txt_log->info('Synchronise Apple Pay domain association');
 
-        try {
-            $action = $this->getService('payplug.action.apple_pay_domain_association');
-            if (!$action) {
-                $error = 'the action is not registered';
-            } elseif (!$action->ensureStoredAction()) {
-                $error = 'see the module logs';
-            } else {
-                $error = null;
-            }
-        } catch (\Throwable $exception) {
-            $error = get_class($exception) . ': ' . $exception->getMessage();
-        }
-
+        $error = $this->storeApplePayDomainAssociation();
         if (null === $error) {
             $txt_log->info('Synchronise Apple Pay domain association: OK');
         } else {
@@ -1595,23 +1591,124 @@ class ConfigurationAction
     {
         $txt_log->info('Remove Apple Pay domain association');
 
-        try {
-            $factory = $this->getService('payplug.unified.payment_service_factory');
-            if (!$factory) {
-                $error = 'the payment service factory is not registered';
-            } elseif (!$factory->createDomainAssociationStorage()->purge()) {
-                $error = 'its configuration rows could not be deleted';
-            } else {
-                $error = null;
-            }
-        } catch (\Throwable $exception) {
-            $error = get_class($exception) . ': ' . $exception->getMessage();
-        }
-
+        $error = $this->removeApplePayDomainAssociation();
         if (null === $error) {
             $txt_log->info('Remove Apple Pay domain association successful');
         } else {
             $txt_log->error('Apple Pay domain association could not be removed: ' . $error);
+        }
+    }
+
+    /**
+     * @description Delete the stored Apple Pay domain association file once no shop has Apple Pay enabled, without failing the save
+     */
+    private function removeApplePayDomainAssociationOnDisable()
+    {
+        try {
+            $id_shop = $this->getShopWithApplePayEnabled();
+            if (null !== $id_shop) {
+                $this->logSaveMessage('Apple Pay domain association kept: Apple Pay is enabled on shop ' . $id_shop);
+
+                return;
+            }
+            $error = $this->removeApplePayDomainAssociation();
+        } catch (\Throwable $exception) {
+            $error = get_class($exception) . ': ' . $exception->getMessage();
+        }
+
+        if (null !== $error) {
+            $this->logSaveMessage('Apple Pay domain association could not be removed: ' . $error, 'error');
+        }
+    }
+
+    /**
+     * @description Download the Apple Pay domain association file when none is stored, without failing the save
+     */
+    private function storeApplePayDomainAssociationOnEnable()
+    {
+        $error = $this->storeApplePayDomainAssociation();
+        if (null !== $error) {
+            $this->logSaveMessage('Apple Pay domain association could not be synchronised: ' . $error, 'error');
+        }
+    }
+
+    /**
+     * @return string|null the error, null when a valid file is stored
+     */
+    private function storeApplePayDomainAssociation()
+    {
+        try {
+            $action = $this->getService('payplug.action.apple_pay_domain_association');
+            if (!$action) {
+                return 'the action is not registered';
+            }
+
+            return $action->ensureStoredAction() ? null : 'see the module logs';
+        } catch (\Throwable $exception) {
+            return get_class($exception) . ': ' . $exception->getMessage();
+        }
+    }
+
+    /**
+     * @return string|null the error, null when the file and its status are deleted
+     */
+    private function removeApplePayDomainAssociation()
+    {
+        try {
+            $factory = $this->getService('payplug.unified.payment_service_factory');
+            if (!$factory) {
+                return 'the payment service factory is not registered';
+            }
+
+            return $factory->createDomainAssociationStorage()->purge() ? null : 'its configuration rows could not be deleted';
+        } catch (\Throwable $exception) {
+            return get_class($exception) . ': ' . $exception->getMessage();
+        }
+    }
+
+    /**
+     * @return int|null a shop of the multishop where Apple Pay is enabled, null when there is none
+     */
+    private function getShopWithApplePayEnabled()
+    {
+        $plugin = $this->dependencies->getPlugin();
+        $shop = $plugin->getShop();
+        if (!$shop->isFeatureActive()) {
+            return null;
+        }
+
+        $configuration = $plugin->getConfigurationClass();
+        foreach ($shop->getShopIds() as $id_shop => $id_shop_group) {
+            if ($this->isApplePayEnabled($configuration->getScopedValue('payment_methods', $id_shop_group, $id_shop))) {
+                return $id_shop;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param mixed $payment_methods the stored payment_methods JSON
+     *
+     * @return bool
+     */
+    private function isApplePayEnabled($payment_methods)
+    {
+        $payment_methods = is_string($payment_methods) ? json_decode($payment_methods, true) : null;
+
+        return is_array($payment_methods) && isset($payment_methods['applepay']) && (bool) $payment_methods['applepay'];
+    }
+
+    /**
+     * @param string $message
+     * @param string $level
+     */
+    private function logSaveMessage($message, $level = 'info')
+    {
+        try {
+            $this->dependencies->getPlugin()->getLogger()->addLog('ConfigurationAction::savePaymentMethods() - ' . $message, $level);
+        } catch (\Throwable $exception) {
+            // The configuration is already saved, which a logging failure must not report as failed.
         }
     }
 

@@ -553,3 +553,4 @@ $_MODULE['<{payplug}prestashop>translation_a385731d173d88b829d4e8600e57cb9c'] = 
 $_MODULE['<{payplug}prestashop>translation_ff6e61b5ac33678c81585fac91a896a1'] = 'Never';
 $_MODULE['<{payplug}prestashop>translation_73cfebf73ac0b2b13d723c33221fe3c5'] = 'Resync';
 $_MODULE['<{payplug}prestashop>translation_1971bc25147d3b8dcece3e08f36eaf09'] = 'A verification file is already present at the root of your website: it is served by your web server.';
+$_MODULE['<{payplug}prestashop>translation_9504ad916c16cf3d7e3c0f122ec13fd0'] = 'Apple must be able to reach this file publicly. It will not work if access is blocked (firewall, IP filtering, password, maintenance).';
