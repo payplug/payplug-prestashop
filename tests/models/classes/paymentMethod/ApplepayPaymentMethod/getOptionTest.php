@@ -161,6 +161,7 @@ class getOptionTest extends BaseApplepayPaymentMethod
                     'never' => 'paymentmethods.applepay.domain_association.never',
                     'resync' => 'paymentmethods.applepay.domain_association.resync',
                     'root_file' => 'paymentmethods.applepay.domain_association.root_file',
+                    'public_access' => 'paymentmethods.applepay.domain_association.public_access',
                 ],
             ]),
             $option['domain_association']

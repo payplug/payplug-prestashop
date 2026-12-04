@@ -553,3 +553,4 @@ $_MODULE['<{payplug}prestashop>translation_a385731d173d88b829d4e8600e57cb9c'] = 
 $_MODULE['<{payplug}prestashop>translation_ff6e61b5ac33678c81585fac91a896a1'] = 'Mai';
 $_MODULE['<{payplug}prestashop>translation_73cfebf73ac0b2b13d723c33221fe3c5'] = 'Risincronizza';
 $_MODULE['<{payplug}prestashop>translation_1971bc25147d3b8dcece3e08f36eaf09'] = 'Un file di verifica è già presente nella radice del tuo sito: viene fornito dal tuo server web.';
+$_MODULE['<{payplug}prestashop>translation_9504ad916c16cf3d7e3c0f122ec13fd0'] = 'Apple deve poter accedere pubblicamente a questo file. Non funzionerà se l\'accesso è bloccato (firewall, filtro IP, password, manutenzione).';

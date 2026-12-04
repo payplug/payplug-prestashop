@@ -31,6 +31,8 @@ interface ShopInterface
 {
     public function get($idShop);
 
+    public function getShopIds();
+
     public function isFeatureActive();
 
     public function setContext();
