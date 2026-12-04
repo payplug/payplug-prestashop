@@ -561,13 +561,17 @@ class HookClass
                 // Official Oney widget (loader.min.js) data, mapped from GET /account.
                 // The checkout section uses its own per-option business_transaction_code
                 // (see OneyAction::renderCheckoutSection()); only the PDP/cart pop-in
-                // (loadSimulationPopin), which offers every option at once, needs the list.
+                // (loadSimulationPopin), which offers every option at once, needs the list:
+                // the codes of the merchant's fee mode (oney_fees, read as the checkout reads it).
+                // An empty list makes front.js send no business_transaction_codes filter.
                 $this->dependencies->name . '_oney_loader_url' => $this->dependencies
                     ->getPlugin()
                     ->getRoutes()
                     ->getSourceUrl()['oney'],
                 $this->dependencies->name . '_oney_merchant_guid' => $oney_account_data->getMerchantGuid($oney_country),
-                $this->dependencies->name . '_oney_business_transaction_codes' => $oney_account_data->getBusinessCodes($oney_country)->toList(),
+                $this->dependencies->name . '_oney_business_transaction_codes' => $oney_account_data
+                    ->getBusinessCodes($oney_country)
+                    ->toListForFees((bool) $this->configuration->getValue('oney_fees')),
                 $this->dependencies->name . '_oney_show_legal_notices' => $oney_account_data->showLegalNotices(),
                 $this->dependencies->name . '_oney_country' => $oney_country,
                 $this->dependencies->name . '_oney_language' => $this->tools->tool('strtoupper', $this->context->language->iso_code),
