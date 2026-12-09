@@ -1631,6 +1631,14 @@ var $document, $window, __moduleName__Module = {
                     return;
                 }
 
+                // The account only has codes for the other fee mode: without a filter,
+                // Oney's default offer could be one the merchant did not choose.
+                if (window['__moduleName___oney_popin_disabled']) {
+                    cta.disable();
+
+                    return;
+                }
+
                 var options = {
                     country: window['__moduleName___oney_country'],
                     language: window['__moduleName___oney_language'],
