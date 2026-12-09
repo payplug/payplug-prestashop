@@ -102,8 +102,8 @@ final class OneyBusinessCodes
     }
 
     /**
-     * @description All known codes (charged and free), used as the `business_transaction_codes`
-     * (plural) list for the PDP/cart simulation pop-in.
+     * @description All known codes, charged and free, used to tell an account without any code
+     * from an account whose codes all belong to the other fee mode (PDP/cart pop-in).
      *
      * @return string[]
      */
@@ -114,6 +114,22 @@ final class OneyBusinessCodes
             $this->x4WithFees,
             $this->x3WithoutFees,
             $this->x4WithoutFees,
+        ]));
+    }
+
+    /**
+     * @description Codes of a single fee mode, x3 then x4, used as the `business_transaction_codes`
+     * (plural) list for the PDP/cart simulation pop-in. A missing code is omitted.
+     *
+     * @param bool $withFees
+     *
+     * @return string[]
+     */
+    public function toListForFees($withFees)
+    {
+        return array_values(array_filter([
+            $this->get('x3', $withFees),
+            $this->get('x4', $withFees),
         ]));
     }
 
