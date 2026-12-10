@@ -42,7 +42,8 @@ class CartAction
 
     /**
      * @description Generic method for rendering payment
-     * actions elements for the cart and product pages
+     * actions elements for the cart and product pages only
+     * (returns false on any other controller, e.g. the checkout)
      *
      * @param array $params hook parameters
      *
@@ -64,6 +65,7 @@ class CartAction
             || !isset($payment_methods['applepay']) || !$payment_methods['applepay']
             || (!(bool) $applepay_display['cart'] && 'cart' === $controller)
             || (!(bool) $applepay_display['product'] && 'product' === $controller)
+            || !in_array($controller, ['cart', 'product'], true)
             || !$this->isApplePayCurrencySupported()
         ) {
             return false;
