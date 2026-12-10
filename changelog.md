@@ -14,6 +14,7 @@
   - [PRE-3815](https://github.com/payplug/payplug-prestashop/pull/155): Start the Apple Pay payment from the checkout with the Hummingbird theme and the native One Page Checkout, without asking for unused contact details
   - [PRE-3816](https://github.com/payplug/payplug-prestashop/pull/156): Show the Oney 3x/4x payment schedule with the native One Page Checkout, and refresh it after each address or carrier change
   - [PRE-3900](https://github.com/payplug/payplug-prestashop/pull/167): Show only the Oney offers of the fee mode chosen by the merchant (with fees or without fees) in the Oney pop-in of the product page and the cart, and disable that pop-in when the Payplug account only has offers for the other fee mode
+  - [PRE-3965](https://github.com/payplug/payplug-prestashop/pull/169): Keep the Bancontact logo at the size of the other payment logos at checkout
 
 ## Version 5.2.1
 - Bugfix :

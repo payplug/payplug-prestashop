@@ -9,6 +9,12 @@
     margin: 0 12px 0 5px;
     height: 20px;
 
+    &[src$="/bancontact.svg"] {
+      max-width: 120px;
+      object-fit: contain;
+      object-position: left center;
+    }
+
     @media (@screen-tablet) {
       display: none;
     }
