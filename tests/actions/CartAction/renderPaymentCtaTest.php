@@ -129,6 +129,44 @@ class renderPaymentCtaTest extends BaseCartAction
     }
 
     /**
+     * @description Test that the express button is not rendered outside the cart and product pages
+     *
+     * @dataProvider notExpressControllerProvider
+     *
+     * @param mixed $controller
+     */
+    public function testWhenControllerIsNotCartNorProduct($controller)
+    {
+        $this->configureMocks(0, '{"applepay":true}', '{"checkout":true,"cart":true,"product":true}', $controller);
+        $this->payment_method->shouldReceive(['isSupportedCurrency' => true]);
+
+        $this->assertFalse($this->action->renderPaymentCTA());
+        $this->action->shouldNotHaveReceived('renderApplepayCheckout');
+    }
+
+    /**
+     * @description Test that the currency is not checked outside the cart and product pages
+     */
+    public function testCurrencyIsNotCheckedOnTheCheckout()
+    {
+        $this->configureMocks(0, '{"applepay":true}', '{"checkout":true,"cart":true,"product":true}', 'order');
+
+        $this->assertFalse($this->action->renderPaymentCTA());
+        $this->payment_method_class->shouldNotHaveReceived('getPaymentMethod');
+    }
+
+    public function notExpressControllerProvider()
+    {
+        return [
+            'order' => ['order'],
+            'index' => ['index'],
+            'category' => ['category'],
+            'empty controller' => [''],
+            'null controller' => [null],
+        ];
+    }
+
+    /**
      * @description Test when Apple Pay feature is disabled
      */
     public function testWhenApplePayFeatureIsNotAllowed()
