@@ -23,6 +23,7 @@
 
 namespace PayPlug\classes;
 
+use PayPlug\src\actions\ScalapayWidgetAction;
 use Symfony\Component\Dotenv\Dotenv;
 
 if (!defined('_PS_VERSION_')) {
@@ -43,7 +44,9 @@ class HookClass
     private $media;
     private $module;
     private $orderAdapter;
+    private $oney_product_cta;
     private $orderStateAdapter;
+    private $scalapay_widget_action;
     private $sql;
     private $tools;
     private $validate;
@@ -122,6 +125,39 @@ class HookClass
         }
 
         return \json_encode(true);
+    }
+
+    /**
+     * @description Serve the Apple Pay domain association file
+     *
+     * @param string $http_method
+     * @param string $request_uri
+     *
+     * @return bool true when a response was sent and the request must end there
+     */
+    public function actionDispatcherBefore($http_method, $request_uri)
+    {
+        try {
+            $action = $this->module
+                ->getInstanceByName($this->dependencies->name)
+                ->getService('payplug.action.apple_pay_domain_association');
+            if (!$action) {
+                throw new \UnexpectedValueException('The Apple Pay domain association action is not registered.');
+            }
+        } catch (\Throwable $exception) {
+            try {
+                $this->dependencies->getPlugin()->getLogger()->addLog(
+                    'HookClass::actionDispatcherBefore - ' . get_class($exception) . ': ' . $exception->getMessage(),
+                    'error'
+                );
+            } catch (\Throwable $log_exception) {
+                // The request falls through to PrestaShop, which a logging failure must not prevent.
+            }
+
+            return false;
+        }
+
+        return $action->serveAction($http_method, $request_uri);
     }
 
     /**
@@ -262,6 +298,96 @@ class HookClass
                 ]);
             }
         }
+    }
+
+    /**
+     * @description Render the Oney call to action and the Scalapay widget after a product price
+     *
+     * @param array $params displayProductPriceBlock hook parameters
+     *
+     * @return string
+     */
+    public function displayProductPriceBlock($params)
+    {
+        if (null === $this->oney_product_cta) {
+            $this->oney_product_cta = (bool) $this->configuration->getValue('oney_product_cta');
+        }
+
+        $oney_cta = $this->oney_product_cta
+            ? $this->dependencies->getPlugin()->getOneyAction()->renderCTA($params)
+            : '';
+
+        return $oney_cta . $this->renderScalapayWidget('product', $params);
+    }
+
+    /**
+     * @description Render the Apple Pay and Oney calls to action and the Scalapay widget on the cart page
+     *
+     * @return string
+     */
+    public function displayExpressCheckout()
+    {
+        $oney_cta = (bool) $this->configuration->getValue('oney_cart_cta')
+            ? $this->dependencies->getPlugin()->getOneyAction()->renderCTA()
+            : '';
+        $payment_cta = $this->dependencies->getPlugin()->getCartAction()->renderPaymentCTA();
+
+        return $payment_cta . $oney_cta . $this->renderScalapayWidget('cart');
+    }
+
+    /**
+     * @description Render the page header, followed by the Scalapay widget script on the pages showing a widget
+     *
+     * @param array $params displayHeader hook parameters
+     *
+     * @return string
+     */
+    public function renderHeader($params)
+    {
+        $header = $this->displayHeader($params);
+        $script = false === $header ? '' : $this->renderScalapayWidget('script');
+
+        return $header . $script;
+    }
+
+    /**
+     * @description Render the Scalapay widget, or its script, of a front-office page
+     *
+     * @param string $page product, cart or script
+     * @param array $params hook parameters
+     *
+     * @return string empty when nothing is shown or the rendering failed
+     */
+    public function renderScalapayWidget($page, $params = [])
+    {
+        $output = '';
+        if ($this->mayShowScalapayWidget($page, $params)) {
+            try {
+                $action = $this->getScalapayWidgetAction();
+
+                switch ($page) {
+                    case 'product':
+                        $output = (string) $action->renderProduct($params);
+
+                        break;
+
+                    case 'cart':
+                        $output = (string) $action->renderCart();
+
+                        break;
+
+                    default:
+                        $output = (string) $action->renderScriptTag();
+                }
+            } catch (\Throwable $exception) {
+                $this->dependencies->getPlugin()->getLogger()->addLog(
+                    'HookClass::renderScalapayWidget - ' . get_class($exception) . ': ' . $exception->getMessage(),
+                    'error'
+                );
+            }
+        }
+
+        return $output;
     }
 
     /**
@@ -426,6 +552,9 @@ class HookClass
                 }
             }
 
+            $oney_business_codes = $oney_account_data->getBusinessCodes($oney_country);
+            $oney_fee_mode_codes = $oney_business_codes->toListForFees((bool) $this->configuration->getValue('oney_fees'));
+
             $this->media->addJsDef([
                 $this->dependencies->name . '_oney' => true,
                 $this->dependencies->name . '_oney_loading_msg' => $this->dependencies
@@ -435,13 +564,19 @@ class HookClass
                 // Official Oney widget (loader.min.js) data, mapped from GET /account.
                 // The checkout section uses its own per-option business_transaction_code
                 // (see OneyAction::renderCheckoutSection()); only the PDP/cart pop-in
-                // (loadSimulationPopin), which offers every option at once, needs the list.
+                // (loadSimulationPopin), which offers every option at once, needs the list:
+                // the codes of the merchant's fee mode (oney_fees, read as the checkout reads it).
+                // An empty list makes front.js send no business_transaction_codes filter, which
+                // shows Oney's default offer: kept when the account has no code at all, but the
+                // pop-in is disabled when only the other fee mode has codes, as that default
+                // offer could be the wrong one.
                 $this->dependencies->name . '_oney_loader_url' => $this->dependencies
                     ->getPlugin()
                     ->getRoutes()
                     ->getSourceUrl()['oney'],
                 $this->dependencies->name . '_oney_merchant_guid' => $oney_account_data->getMerchantGuid($oney_country),
-                $this->dependencies->name . '_oney_business_transaction_codes' => $oney_account_data->getBusinessCodes($oney_country)->toList(),
+                $this->dependencies->name . '_oney_business_transaction_codes' => $oney_fee_mode_codes,
+                $this->dependencies->name . '_oney_popin_disabled' => empty($oney_fee_mode_codes) && !empty($oney_business_codes->toList()),
                 $this->dependencies->name . '_oney_show_legal_notices' => $oney_account_data->showLegalNotices(),
                 $this->dependencies->name . '_oney_country' => $oney_country,
                 $this->dependencies->name . '_oney_language' => $this->tools->tool('strtoupper', $this->context->language->iso_code),
@@ -555,5 +690,50 @@ class HookClass
         }
 
         return true;
+    }
+
+    /**
+     * @description Check, without building the widget action, that Scalapay is enabled and the page can show its widget
+     *
+     * @param string $page product, cart or script
+     * @param array $params hook parameters
+     *
+     * @return bool
+     */
+    private function mayShowScalapayWidget($page, $params)
+    {
+        $controllers = [
+            'product' => ['product'],
+            'cart' => ['cart'],
+            'script' => array_values(ScalapayWidgetAction::PAGE_CONTROLLERS),
+        ];
+        if (!isset($controllers[$page])
+            || ('product' === $page && (!isset($params['type']) || 'after_price' !== $params['type']))) {
+            return false;
+        }
+
+        $payment_methods = json_decode((string) $this->configuration->getValue('payment_methods'), true);
+
+        return is_array($payment_methods)
+            && !empty($payment_methods['scalapay'])
+            && in_array((string) $this->dispatcher->getInstance()->getController(), $controllers[$page], true);
+    }
+
+    /**
+     * @return object
+     */
+    private function getScalapayWidgetAction()
+    {
+        if (null === $this->scalapay_widget_action) {
+            $action = $this->module
+                ->getInstanceByName($this->dependencies->name)
+                ->getService('payplug.action.scalapay_widget');
+            if (!$action) {
+                throw new \UnexpectedValueException('The Scalapay widget action is not registered.');
+            }
+            $this->scalapay_widget_action = $action;
+        }
+
+        return $this->scalapay_widget_action;
     }
 }
