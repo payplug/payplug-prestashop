@@ -125,7 +125,10 @@ class ApiRest
 
             case 'check_requirements':
                 $json = [
-                    'status' => $this->getRequirementsSection(),
+                    'success' => true,
+                    'data' => [
+                        'status' => $this->getRequirementsSection(),
+                    ],
                 ];
 
                 break;
