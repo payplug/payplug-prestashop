@@ -44,6 +44,7 @@ The admin configuration UI itself (Vue.js) lives in a separate repo (`payplug-ui
 - Branch names must match `(feature|fix|hotfix|refactor)/(PRE|SMP)-<number>...` or `(release|patch)/<semver>` (enforced by CaptainHook `pre-commit`).
 - Commit messages must match `^(PRE|SMP)-\d+:\s.+$` (enforced by CaptainHook `commit-msg`), e.g. `PRE-3622: Add Unified hosted fields configuration`.
 - `composer cs:fix` runs automatically on every commit via CaptainHook; `.php-cs-fixer.dist.php`/`phpstan.dist.neon` are copied to the untracked `.php-cs-fixer.php`/`phpstan.neon` on checkout/merge.
+- Changelog: PRs to `develop`, to an integration branch merged into `develop`, or to a `release/<version>` above 5.3.0 delivered by `/payplug:delivery` write no line; it generates `changelog.md` (merchant) and `CHANGELOG-technical.md` from the branch prefix and the commit title (one commit per PR, Squash and merge). Only a `master` hotfix, or a `release/<version>` cut from `master` and not delivered by `/payplug:delivery`, gets its line by hand, under `## Version <version>` in the `- Feature :` or `- Bugfix :` group: `  - [#NNN](<PR URL>): text`, without ticket number; a change with no effect for the merchant gets none.
 
 ## Architecture
 
@@ -102,8 +103,6 @@ $operation_repository = $this->getService('payplug.models.repositories.unified_o
 - Front-office controllers/AJAX endpoints under `controllers/front/` must respond with JSON containing `redirect_url` rather than an HTTP redirect, for headless-storefront compatibility. `validation.php` and `dispatcher.php` are known pre-existing exceptions — don't replicate that pattern in new code.
 - `ScalapayWidgetAction::WIDGET_ENVIRONMENT` stays `''` in the repository, and `widgetEnvironmentTest` fails if it is not. template-ci's `presta-zip-generation.yml` writes the value of its `scalapay-env` input into it (default `prod`: the file is left unchanged). The module's QA zip callers (`build-qa-zip` in `github-actions.yml`, `presta-rc-prerelease.yml` and `presta-release.yml`) pass `scalapay-env: integration`, because the merchant token of the PayPlug QA account only has a widget configuration on Scalapay's integration CDN; the prod zip job (`build-prod-zip`) passes nothing. A QA caller that omits the input ships a QA zip whose widget has no `environment` attribute. Local docker shops run the git tree, not a zip, and use `SCALAPAY_WIDGET_ENVIRONMENT` in `payplugroutes/.env`, which lives outside the module directory, so no zip can ship it.
 - New payment methods need: a class extending `PaymentMethod` in `src/models/classes/paymentMethod/`, correct `allow_save_card` handling, currency validation before the API call (EUR-only enforcement), `payment_context.cart` in the payload for Oney/Scalapay-style financing, registration in `config/services.yml`, templates, and translations in all 8 locales (`en`, `gb`, `fr`, `de`, `it`, `es`, `nl`, `pt`).
-
-(Full detail, including PR review dimensions, is in [.github/copilot-instructions.md](.github/copilot-instructions.md).)
 
 ### Unified Hosted Fields (UHF)
 
