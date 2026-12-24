@@ -1,5 +1,7 @@
 # Payplug module changelog
 
+From the version that follows 5.3.0, technical changes (refactoring, tests, CI, dependencies, etc.) are no longer listed here: they are in `CHANGELOG-technical.md`, in the [GitHub repository](https://github.com/payplug/payplug-prestashop) of the module (that file is not in the module zip).
+
 ## Version 5.3.1
 - Feature :
   - [PRE-3769](https://github.com/payplug/payplug-prestashop/pull/164): Show the payment method logos at checkout on phones and tablets as on desktop (classic theme, Hummingbird and One Page Checkout), with a single Oney 3x/4x logo whatever the fees and the language, which replaces the per-language Oney logos of `views/img/oney/` (removed, so a child theme that still points at them loses the image)

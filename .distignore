@@ -31,6 +31,7 @@ tests/
 # Dev documentation
 CLAUDE.md
 docs/
+CHANGELOG-technical.md
 
 # Dev assets (compiled ones go to views/)
 dev/
