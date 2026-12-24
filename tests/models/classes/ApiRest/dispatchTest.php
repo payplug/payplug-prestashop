@@ -155,6 +155,40 @@ class dispatchTest extends BaseApiRest
         );
     }
 
+    public function testWhenGivenActionIsCheckRequirements()
+    {
+        $this->configuration_helper->shouldReceive([
+            'getRequirements' => $this->getRequirementsReport(),
+        ]);
+
+        $response = $this->class->dispatch('check_requirements');
+
+        $this->assertSame(
+            ['success' => true, 'data' => ['status' => $this->class->getRequirementsSection()]],
+            $response
+        );
+        $this->assertFalse($response['data']['status']['error']);
+        $this->assertSame([true, true, true], array_column($response['data']['status']['requirements'], 'status'));
+    }
+
+    public function testWhenGivenActionIsCheckRequirementsAndARequirementIsNotMet()
+    {
+        $report = $this->getRequirementsReport();
+        $report['openssl']['installed'] = false;
+        $this->configuration_helper->shouldReceive([
+            'getRequirements' => $report,
+        ]);
+
+        $response = $this->class->dispatch('check_requirements');
+
+        $this->assertSame(
+            ['success' => true, 'data' => ['status' => $this->class->getRequirementsSection()]],
+            $response
+        );
+        $this->assertTrue($response['data']['status']['error']);
+        $this->assertSame([false, true, true], array_column($response['data']['status']['requirements'], 'status'));
+    }
+
     public function testWhenGivenActionIsApplePayResync()
     {
         $diagnostics = [
@@ -218,6 +252,27 @@ class dispatchTest extends BaseApiRest
                     && false !== strpos($message, 'apple_pay_resync')
                     && false !== strpos($message, 'boom');
             }), 'error');
+    }
+
+    private function getRequirementsReport()
+    {
+        return [
+            'php' => [
+                'version' => 0,
+                'installed' => true,
+                'up2date' => true,
+            ],
+            'curl' => [
+                'version' => '7.74.0',
+                'installed' => true,
+                'up2date' => true,
+            ],
+            'openssl' => [
+                'version' => 269488319,
+                'installed' => true,
+                'up2date' => true,
+            ],
+        ];
     }
 
     private function mockDomainAssociationAction($domain_association_action)

@@ -1,8 +1,11 @@
 # Payplug module changelog
 
-## Version 5.4.0
+## Version 5.3.1
 - Feature :
   - [PRE-3769](https://github.com/payplug/payplug-prestashop/pull/164): Show the payment method logos at checkout on phones and tablets as on desktop (classic theme, Hummingbird and One Page Checkout), with a single Oney 3x/4x logo whatever the fees and the language, which replaces the per-language Oney logos of `views/img/oney/` (removed, so a child theme that still points at them loses the image)
+
+- Bugfix :
+  - [PRE-3824](https://github.com/payplug/payplug-prestashop/pull/170): Fix the "Check" button of the Status section in the back office, which emptied the section instead of running the server requirements check (OpenSSL, PHP, cURL) again: the check now answers under `success` and `data`, like the payment method permission checks, and the module embeds the back-office library 3.3.1
 
 ## Version 5.3.0
 - Feature :
